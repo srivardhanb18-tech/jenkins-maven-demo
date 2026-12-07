@@ -1,0 +1,14 @@
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: banking-system-job
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      containers:
+        - name: banking-system
+          image: banking-system:1.0
+          imagePullPolicy: Never
+      restartPolicy: Never
