@@ -7,6 +7,10 @@ pipeline {
         jdk 'Java21'
         maven 'Maven3'
     }
+    environment {
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
+        PATH = "/usr/local/bin:$PATH"
+    }
 
     options {
         timestamps()
