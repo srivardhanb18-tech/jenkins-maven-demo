@@ -1,12 +1,12 @@
+
 pipeline {
     agent any
 
-    // These names must match what you configured under
-    // Manage Jenkins -> Tools (from your Week 5 setup)
     tools {
         jdk 'Java21'
         maven 'Maven3'
     }
+
     environment {
         KUBECONFIG = '/var/lib/jenkins/.kube/config'
         PATH = "/usr/local/bin:$PATH"
@@ -40,7 +40,6 @@ pipeline {
             }
             post {
                 always {
-                    // Publishes JUnit results so Jenkins shows pass/fail trends
                     junit 'target/surefire-reports/*.xml'
                 }
             }
@@ -66,14 +65,46 @@ pipeline {
                 sh 'java -jar target/bank-demo.jar'
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t banking-system:1.0 .'
+            }
+        }
+
+        stage('Load Image') {
+            steps {
+                echo 'Loading image into Minikube...'
+                sh 'minikube image load banking-system:1.0'
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                echo 'Deploying banking application...'
+                sh '''
+                    kubectl delete job banking-system-job --ignore-not-found=true
+                    kubectl apply -f banking-job.yaml
+                    kubectl wait --for=condition=complete job/banking-system-job --timeout=120s
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                echo 'Checking Kubernetes job logs...'
+                sh 'kubectl logs job/banking-system-job'
+            }
+        }
     }
 
     post {
         success {
-            echo '✅ Build, tests, and packaging all succeeded.'
+            echo 'CI/CD Pipeline completed successfully!'
         }
         failure {
-            echo '❌ Pipeline failed. Check the stage logs above.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
